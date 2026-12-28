@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>كلمات</title>
+<style>
+:root{
+--bg:#101827;--panel:#1b293d;--text:#fff;
+--muted:#aab5c7;--tile:#26354b;--line:#526078;
+--key:#34445d;--green:#218b62;--yellow:#b88a27;
+}
+[data-theme="light"]{
+--bg:#f2f4f8;--panel:#fff;--text:#182235;
+--muted:#657087;--tile:#fff;--line:#cbd3e0;
+--key:#dce3ee;
+}
+*{box-sizing:border-box}
+body{
+margin:0;background:var(--bg);color:var(--text);
+font-family:Tahoma,Arial,sans-serif;min-height:100vh;
+}
+.app{max-width:500px;margin:auto;padding:14px}
+header{
+display:flex;justify-content:space-between;align-items:center;
+border-bottom:1px solid var(--line);padding-bottom:12px
+}
+h1{margin:0;font-size:29px}
+small,.hint{color:var(--muted)}
+button{cursor:pointer;font-family:inherit}
+.tools{display:flex;gap:6px}
+.tools button,.mode button{
+background:var(--panel);color:var(--text);
+border:1px solid var(--line);border-radius:9px;padding:9px
+}
+.mode{display:flex;gap:8px;justify-content:center;margin:15px 0}
+.mode button{flex:1}
+.mode button.active{border-color:#7c9cff;color:#7c9cff}
+.hint{text-align:center;font-size:13px}
+.hint-actions{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.hint-actions button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:14px}
+.hint-actions button:disabled{opacity:.45;cursor:not-allowed}
+#board{display:grid;gap:7px;width:min(100%,330px);margin:20px auto}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.tile{
+aspect-ratio:1;background:var(--tile);border:2px solid var(--line);
+border-radius:7px;display:grid;place-items:center;
+font-size:27px;font-weight:bold
+}
+.filled{border-color:var(--muted)}
+.correct,.key.correct{background:var(--green)!important;color:white}
+.present,.key.present{background:var(--yellow)!important;color:white}
+.absent,.key.absent{background:#586579!important;color:white}
+#message{text-align:center;min-height:35px;color:var(--muted);font-size:14px}
+#keyboard{display:grid;gap:7px;margin-top:20px}
+.keyrow{display:flex;gap:4px;justify-content:center}
+.key{
+flex:1;min-width:0;height:48px;border:0;border-radius:6px;
+background:var(--key);color:var(--text);font-weight:bold;font-size:17px
+}
+.key.wide{flex:1.6;font-size:12px}
+.bottom{display:flex;justify-content:center;gap:8px;margin:15px}
+.bottom button{
+padding:10px 15px;border:1px solid var(--line);
+border-radius:9px;background:var(--panel);color:var(--text)
+}
+#stats{display:none;text-align:center;background:var(--panel);padding:15px;border-radius:12px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<div><h1>كلمات ☕</h1><small>خمّن الكلمة في ست محاولات</small></div>
+<div class="tools">
+<button id="theme">☀️</button>
+<button id="help">؟</button>
+</div>
+</header>
+
+<div class="mode">
+<button id="daily" class="active">تحدي اليوم</button>
+<button id="free">لعب بلا حدود</button>
+</div>
+
+<p class="hint" id="hint">كلمة عربية من خمسة أحرف</p>
+<div class="hint-actions">
+<button id="letterHint">💡 تلميح الحروف</button>
+<button id="meaningHint">📖 تلميح المعنى</button>
+</div>
+<div id="board"></div>
+<div id="message">ابدأ بكتابة كلمة من خمسة أحرف</div>
+
+<div class="bottom">
+<button id="new" hidden>كلمة جديدة ↻</button>
+<button id="statsBtn">إحصائياتي 📊</button>
+</div>
+
+<div id="stats"></div>
+<div id="keyboard">
+<div class="keyrow">
+<button class="key">ض</button><button class="key">ص</button>
+<button class="key">ث</button><button class="key">ق</button>
+<button class="key">ف</button><button class="key">غ</button>
+<button class="key">ع</button><button class="key">ه</button>
+<button class="key">خ</button><button class="key">ح</button>
+<button class="key">ج</button><button class="key">د</button>
+</div>
+<div class="keyrow">
+<button class="key">ش</button><button class="key">س</button>
+<button class="key">ي</button><button class="key">ب</button>
+<button class="key">ل</button><button class="key">ا</button>
+<button class="key">ت</button><button class="key">ن</button>
+<button class="key">م</button><button class="key">ك</button>
+<button class="key">ط</button>
+</div>
+<div class="keyrow">
+<button class="key">ئ</button><button class="key">ء</button>
+<button class="key">ؤ</button><button class="key">ر</button>
+<button class="key">ز</button><button class="key">ظ</button>
+<button class="key">ذ</button><button class="key">ى</button>
+<button class="key">ة</button><button class="key">و</button>
+</div>
+<div class="keyrow">
+<button class="key wide" data-action="back">⌫ حذف</button>
+<button class="key wide" data-action="enter">إدخال</button>
+</div>
+</div>
+</div>
+
+<script>
+let words=[];
+let validWords=new Set();
+const normalize=s=>s.replace(/[\u064B-\u065F\u0670ـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي");
+const $=id=>document.getElementById(id);
+
+let mode="daily",answer="",current=[],guesses=[],finished=false;
+let keyStates={};
+let revealedPositions={};
+let letterHintUsed=false,meaningHintUsed=false;
+
+let stats=JSON.parse(localStorage.getItem("kalimatStats")||
+'{"played":0,"wins":0,"streak":0}');
+
+function pickWord(){
+if(mode==="free")return words[Math.floor(Math.random()*words.length)];
+let d=new Date();
+let seed=d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+return words[seed%words.length];
+}
+
+function start(m=mode){
+mode=m;
+answer=pickWord();
+current=[];
+guesses=[];
+finished=false;
+keyStates={};
+revealedPositions={};
+letterHintUsed=false;
+meaningHintUsed=false;
+$("letterHint").disabled=false;
+$("meaningHint").disabled=false;
+$("message").textContent="ابدأ بكتابة كلمة من خمسة أحرف";
+$("daily").classList.toggle("active",mode==="daily");
+$("free").classList.toggle("active",mode==="free");
+$("new").hidden=mode==="daily";
+$("hint").textContent=mode==="daily"?"تحدي اليوم":"العب كما تشاء";
+$("stats").style.display="none";
+render();
+}
+
+function render(){
+$("board").innerHTML="";
+for(let r=0;r<6;r++){
+let row=document.createElement("div");
+row.className="row";
+let entry=guesses[r];
+let letters=Array.from(entry?entry.word:(r===guesses.length?composeCurrent():""));
+for(let c=0;c<5;c++){
+let tile=document.createElement("div");
+tile.className="tile";
+tile.textContent=letters[c]||"";
+if(letters[c])tile.classList.add("filled");
+if(entry)tile.classList.add(entry.result[c]);
+row.appendChild(tile);
+}
+$("board").appendChild(row);
+}
+document.querySelectorAll(".key:not(.wide)").forEach(k=>{
+k.classList.remove("correct","present","absent");
+if(keyStates[k.textContent])k.classList.add(keyStates[k.textContent]);
+});
+}
+
+function composeCurrent(){
+let result=[];
+for(let i=0;i<5;i++){
+result.push(revealedPositions[i]||current[i]||"");
+}
+return result.join("");
+}
+
+function addLetter(ch){
+if(finished)return;
+let position=-1;
+for(let i=0;i<5;i++){
+if(!revealedPositions[i]&&!current[i]){
+position=i;
+break;
+}
+}
+if(position===-1)return;
+current[position]=ch;
+render();
+}
+
+function removeLetter(){
+if(finished)return;
+for(let i=4;i>=0;i--){
+if(current[i]){
+current[i]="";
+break;
+}
+}
+render();
+}
+
+function giveLetterHint(){
+if(finished||letterHintUsed)return;
+let answerLetters=Array.from(answer);
+let choices=answerLetters.map((ch,i)=>i).filter(i=>!revealedPositions[i]);
+if(!choices.length)return;
+let position=choices[Math.floor(Math.random()*choices.length)];
+revealedPositions[position]=answerLetters[position];
+letterHintUsed=true;
+$("letterHint").disabled=true;
+$("message").textContent="💡 كشفنا لك حرفًا في مكانه الصحيح!";
+render();
+}
+
+const meaningHints={
+"مدرسة":"مكان يتعلم فيه الطلاب ويكتسبون المعرفة.",
+"سيارة":"وسيلة نقل تسير على الطرق.",
+"حديقة":"مكان مليء بالأشجار والزهور.",
+"رسالة":"كلام مكتوب يرسله شخص إلى آخر.",
+"مدينة":"منطقة سكنية كبيرة تضم أحياء ومباني.",
+"منطقة":"جزء محدد من مساحة أو مكان.",
+"سفينة":"وسيلة نقل كبيرة تسير في البحر.",
+"صحراء":"أرض واسعة جافة قليلة الأمطار.",
+"معركة":"مواجهة أو قتال بين طرفين.",
+"حماية":"المحافظة على شخص أو شيء من الخطر.",
+"حكومة":"جهة تتولى إدارة شؤون الدولة.",
+"وزارة":"مؤسسة حكومية مسؤولة عن قطاع معين.",
+"جزيرة":"أرض يحيط بها الماء من جميع الجهات.",
+"عملية":"مجموعة خطوات لتحقيق هدف أو إنجاز عمل.",
+"منظمة":"مجموعة تعمل لتحقيق هدف مشترك.",
+"عاصمة":"المدينة الرئيسية التي تتخذها الدولة مقرًا للحكم.",
+"وسيلة":"طريقة أو أداة تساعد على تحقيق غرض.",
+"دراسة":"تعلم موضوع أو البحث فيه.",
+"تاريخ":"أحداث الماضي وما جرى عبر الزمن.",
+"جريمة":"فعل مخالف للقانون ويعاقب عليه.",
+"صناعة":"تحويل المواد إلى منتجات نافعة.",
+"جامعة":"مؤسسة للتعليم العالي.",
+"جمعية":"مجموعة أشخاص يجتمعون لتحقيق هدف مشترك.",
+"بطولة":"منافسة يتبارى فيها المشاركون.",
+"عائلة":"مجموعة أشخاص تربطهم صلة قرابة.",
+"سيادة":"استقلال السلطة وامتلاك القرار.",
+"تدبير":"حسن التصرف والتخطيط للأمور.",
+"تناوب":"قيام أشخاص أو أشياء بالدور واحدًا بعد الآخر.",
+"جامعة":"مؤسسة للتعليم العالي."
+};
+
+function giveMeaningHint(){
+if(finished||meaningHintUsed)return;
+let clue=meaningHints[normalize(answer)];
+if(!clue){
+$("message").textContent="📖 لا يتوفر وصف لهذه الكلمة بعد. لم يُستهلك التلميح.";
+return;
+}
+meaningHintUsed=true;
+$("meaningHint").disabled=true;
+$("hint").textContent="📖 "+clue;
+$("message").textContent="استخدم التلميح لمساعدتك في التخمين!";
+}
+
+function evaluate(guess){
+let a=Array.from(answer),g=Array.from(guess);
+let result=Array(5).fill("absent"),counts={};
+a.forEach(ch=>counts[ch]=(counts[ch]||0)+1);
+for(let i=0;i<5;i++){
+if(g[i]===a[i]){
+result[i]="correct";counts[g[i]]--;
+}
+}
+for(let i=0;i<5;i++){
+if(result[i]!=="correct"&&counts[g[i]]>0){
+result[i]="present";counts[g[i]]--;
+}
+}
+return result;
+}
+
+function submit(){
+if(finished)return;
+let composed=composeCurrent();
+if(Array.from(composed).length!==5){
+$("message").textContent="أكمل الحروف الخمسة أولاً";
+return;
+}
+let guess=normalize(composed);
+if(!validWords.has(guess)){
+$("message").textContent="الكلمة غير موجودة في قاموس النسخة الأولية";
+return;
+}
+let result=evaluate(guess);
+guesses.push({word:composed,result});
+Array.from(current).forEach((ch,i)=>{
+if(result[i]==="correct"||
+(result[i]==="present"&&keyStates[ch]!=="correct")||
+!keyStates[ch]){
+keyStates[ch]=result[i];
+}
+});
+current=[];
+if(guess===answer){
+finish(true);
+}else if(guesses.length===6){
+finish(false);
+}else{
+$("message").textContent="بقيت "+(6-guesses.length)+" محاولات";
+}
+render();
+}
+
+function finish(win){
+finished=true;
+stats.played++;
+if(win){stats.wins++;stats.streak++}
+else stats.streak=0;
+localStorage.setItem("kalimatStats",JSON.stringify(stats));
+$("message").textContent=win?"أحسنت! 🎉 لقد وجدت الكلمة":"انتهت المحاولات! الكلمة هي: "+answer;
+$("new").hidden=mode==="daily";
+}
+
+$("keyboard").addEventListener("click",e=>{
+let b=e.target.closest("button");
+if(!b)return;
+if(b.dataset.action==="back")removeLetter();
+else if(b.dataset.action==="enter")submit();
+else addLetter(b.textContent.trim());
+});
+
+document.addEventListener("keydown",e=>{
+if(e.key==="Enter")submit();
+else if(e.key==="Backspace")removeLetter();
+else if(/^[ء-ي]$/.test(e.key))addLetter(e.key);
+});
+
+$("daily").onclick=()=>start("daily");
+$("free").onclick=()=>start("free");
+$("new").onclick=()=>start("free");
+$("letterHint").onclick=giveLetterHint;
+$("meaningHint").onclick=giveMeaningHint;
+
+$("theme").onclick=()=>{
+let light=document.documentElement.dataset.theme==="light";
+document.documentElement.dataset.theme=light?"dark":"light";
+$("theme").textContent=light?"☀️":"🌙";
+localStorage.setItem("kalimatTheme",light?"dark":"light");
+};
+
+$("help").onclick=()=>{
+alert("خمّن كلمة من خمسة أحرف خلال ست محاولات. الأخضر: حرف صحيح في مكانه. الأصفر: حرف موجود في مكان آخر. الرمادي: حرف غير موجود.");
+};
+
+$("statsBtn").onclick=()=>{
+$("stats").style.display="block";
+$("stats").innerHTML=
+"عدد الألعاب: "+stats.played+
+"<br>نسبة الفوز: "+(stats.played?Math.round(stats.wins/stats.played*100):0)+"%"+
+"<br>سلسلة الفوز: "+stats.streak;
+};
+
+async function loadDictionaries(){
+ $("message").textContent="جارٍ تحميل قاموس الكلمات...";
+ try{
+  const [a,g]=await Promise.all([fetch("answers.txt"),fetch("valid_guesses.txt")]);
+  if(!a.ok||!g.ok)throw new Error("تعذر تحميل ملفات القاموس");
+  const [at,gt]=await Promise.all([a.text(),g.text()]);
+  words=at.split(/\r?\n/).map(s=>normalize(s.trim())).filter(Boolean);
+  validWords=new Set(gt.split(/\r?\n/).map(s=>normalize(s.trim())).filter(Boolean));
+  if(!words.length||!validWords.size)throw new Error("القاموس فارغ");
+  start("daily");
+ }catch(e){
+  $("message").textContent="تعذر تحميل القاموس. شغّل اللعبة عبر الخادم المحلي.";
+  console.error(e);
+ }
+}
+let saved=localStorage.getItem("kalimatTheme")||"dark";
+document.documentElement.dataset.theme=saved;
+$("theme").textContent=saved==="dark"?"☀️":"🌙";
+loadDictionaries();
+</script>
+</body>
+</html>
